@@ -23,6 +23,7 @@ from app.logging_config import configure_logging
 from app.main import app, request_id_middleware
 from app.models import AlertResponse, DeviceResponse
 from app.repositories.device_repository import InMemoryDeviceRepository
+from app.repositories.sqlalchemy_device_repository import SQLAlchemyDeviceRepository
 from app.services.device_service import (
     DeviceAlreadyExistsError,
     DeviceNotFoundError,
@@ -81,6 +82,77 @@ def test_device_lifecycle(client: TestClient) -> None:
     )
     assert repeated_update.status_code == 200
     assert len(client.get("/alerts").json()) == 1
+
+
+def test_list_devices_filters_by_status_type_and_case_insensitive_search(
+    client: TestClient,
+) -> None:
+    router = client.post(
+        "/devices",
+        json={
+            "name": "Cisco-Core",
+            "device_type": "router",
+            "ip_address": "192.0.2.10",
+        },
+    ).json()
+    offline_router = client.post(
+        "/devices",
+        json={
+            "name": "Branch-Router",
+            "device_type": "router",
+            "ip_address": "192.0.2.11",
+            "status": "offline",
+        },
+    ).json()
+    server = client.post(
+        "/devices",
+        json={
+            "name": "Database-Server",
+            "device_type": "server",
+            "ip_address": "192.0.2.12",
+        },
+    ).json()
+
+    assert client.get("/devices?status=offline").json() == [offline_router]
+    assert client.get("/devices?device_type=router").json() == [router, offline_router]
+    assert client.get("/devices?search=cIsCo").json() == [router]
+    assert client.get("/devices?search=192.0.2.12").json() == [server]
+    assert client.get("/devices?status=online&device_type=server").json() == [server]
+
+
+def test_list_devices_sorts_before_pagination_and_defaults_offset_page(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    created = []
+    for index in range(1, 23):
+        response = client.post(
+            "/devices",
+            json={
+                "name": f"device-{index:02}",
+                "device_type": "router",
+                "ip_address": f"192.0.2.{index}",
+            },
+        )
+        assert response.status_code == 201
+        created.append(response.json())
+
+    original_list_devices = SQLAlchemyDeviceRepository.list_devices
+    monkeypatch.setattr(
+        SQLAlchemyDeviceRepository,
+        "list_devices",
+        lambda repository: list(reversed(original_list_devices(repository))),
+    )
+    devices = client.get("/devices").json()
+    assert devices == created
+    assert client.get("/devices?limit=5&offset=5").json() == devices[5:10]
+    assert client.get("/devices?offset=1").json() == devices[1:21]
+
+
+@pytest.mark.parametrize("query", ["limit=0", "limit=101", "offset=-1"])
+def test_list_devices_rejects_invalid_pagination(
+    client: TestClient, query: str
+) -> None:
+    assert client.get(f"/devices?{query}").status_code == 422
 
 
 def test_offline_transition_persists_exactly_one_alert(

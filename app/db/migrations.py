@@ -40,3 +40,8 @@ def migrate_legacy_device_ids(engine: Engine) -> None:
                     ),
                 )
             )
+
+
+def ensure_analytics_indexes(engine: Engine) -> None:
+    for index in AlertRow.__table__.indexes:
+        index.create(bind=engine, checkfirst=True)

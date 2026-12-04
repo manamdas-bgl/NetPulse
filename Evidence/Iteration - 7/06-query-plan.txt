@@ -1,0 +1,10 @@
+Per-device alert counts (LEFT JOIN)
+  SCAN devices USING COVERING INDEX sqlite_autoindex_devices_1
+  SEARCH alerts USING COVERING INDEX ix_alerts_device_timestamp_id (device_id=?) LEFT-JOIN
+Latest alert per device (correlated subquery)
+  SCAN alerts
+  SEARCH devices USING COVERING INDEX sqlite_autoindex_devices_1 (device_id=?)
+  CORRELATED SCALAR SUBQUERY 1
+  SEARCH alerts USING COVERING INDEX ix_alerts_device_timestamp_id (device_id=?)
+  USE TEMP B-TREE FOR ORDER BY
+Indexes: [(0, 'ix_alerts_device_timestamp_id', 0, 'c', 0)]

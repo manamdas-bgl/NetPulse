@@ -1,4 +1,11 @@
 /netpulse.db
+/NetPulse-Django/db.sqlite3
+/Evidence/**/*.db
 .venv/
 __pycache__/
 *.py[cod]
+node_modules/
+dist/
+.env
+.env.*
+!.env.example

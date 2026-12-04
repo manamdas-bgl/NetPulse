@@ -1,0 +1,31 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="NetPulse network device inventory">
+    <title>{% block title %}NetPulse{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'devices/site.css' %}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="{% url 'dashboard' %}">
+        <span class="brand-mark" aria-hidden="true">N</span>
+        <span>NetPulse</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="{% url 'dashboard' %}">Overview</a>
+        <a href="{% url 'device_list' %}">Devices</a>
+        <a href="{% url 'admin:index' %}">Admin</a>
+      </nav>
+    </header>
+    <main class="page">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">
+      <span>NetPulse Network Operations</span>
+      <span>Django · SQLite · Server-rendered</span>
+    </footer>
+  </body>
+</html>

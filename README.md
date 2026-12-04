@@ -2,10 +2,6 @@
 
 NetPulse is a modular FastAPI application for registering devices, tracking their online status, and listing offline alerts. It uses a SQLite repository that implements the `DeviceRepository` protocol.
 
-## Project provenance
-
-This clean snapshot was prepared from the NetPulse-Backend project at [github.com/Nikhilesh15-27/NetPulse-Backend](https://github.com/Nikhilesh15-27/NetPulse-Backend). The source repository's Git history is not included in this snapshot. This publication does not claim original authorship; retain any required attribution and comply with the applicable license and permissions.
-
 ## Run
 
 Install the requirements and start the development server from the project root:
@@ -24,17 +20,51 @@ Uvicorn is the ASGI server and FastAPI is the ASGI application. ASGI supports as
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `POST` | `/devices` | Register a device. Device types are `router`, `switch`, or `server`; `ip_address` must be IPv4; status defaults to `online`. |
-| `GET` | `/devices` | List registered devices. |
+| `GET` | `/devices` | List devices with optional `status`, `device_type`, `search`, `limit`, and `offset` query parameters. |
 | `GET` | `/devices/{device_id}` | Retrieve a device. |
 | `PATCH` | `/devices/{device_id}/status` | Set status to `online` or `offline`. |
 | `GET` | `/devices/summary` | Return device totals, status counts, and sorted unique device types. |
 | `GET` | `/devices/{device_id}/probe` | Run a deterministic simulated probe; it does not contact a real device or change saved status. |
 | `GET` | `/alerts` | List saved alerts. |
+| `GET` | `/analytics/devices` | Return device-type/status aggregates, per-device alert counts, repeated-alert devices, and each device's latest alert. |
 | `GET` | `/health` | Return `{"status":"ok"}`. |
 
 An offline alert is created only when an existing device changes from `online` to `offline`. Registering a device as offline or setting an already-offline device offline again does not create another alert.
 
 New device IDs are assigned sequentially starting at `RTR-201`. Existing UUID device IDs are migrated to this format on startup. Device and alert data are stored in `netpulse.db` and persist across application restarts. The database is created on startup.
+
+`GET /devices` returns all matching devices when neither `limit` nor `offset` is provided. Supplying an `offset` without a `limit` uses the default page size of 20. The maximum `limit` is 100; limits must be positive and offsets non-negative. Results are ordered by device ID before pagination. `search` performs a case-insensitive partial match against the device ID, name, type, IP address, and status.
+
+## Seed demo devices
+
+From the project root, run the seed script twice to confirm repeatability:
+
+```bash
+python scripts/seed_devices.py
+python scripts/seed_devices.py
+```
+
+The script adds the 15 demo devices used by the Iteration-5 exercise and prints inserted and skipped counts. It skips records with an existing matching name or IP address, does not overwrite existing devices, and preserves their statuses.
+
+## Advanced SQLite analytics
+
+`GET /analytics/devices` is a read-only SQLAlchemy analytics endpoint built on the existing `devices` and `alerts` tables. `devices` contains `device_id`, `name`, `device_type`, `ip_address`, and `status`; `alerts` contains `id`, `device_id`, `message`, and `timestamp`. The current schema has no declared foreign-key constraint or ORM relationship between these tables, so analytics associates rows through the shared `device_id` value without changing existing records.
+
+The response includes total/online/offline device counts, online/offline counts by device type, total alerts, alert counts for every device (including zero-alert devices), repeated-alert devices, and the latest alert for each device that has alerts. SQLAlchemy queries use boolean predicates, `COUNT`, `GROUP BY`, an inner join, a left outer join, `HAVING`, `ORDER BY`, and a correlated latest-alert subquery. Empty databases return zero counts and empty alert lists.
+
+The query plan showed SQLite creating an automatic index for the alert-count left join and scanning `alerts` for the correlated latest-alert lookup. The composite `alerts(device_id, timestamp, id)` index is therefore created idempotently at application startup: it supports per-device joins/counts and the correlated lookup ordered by timestamp and ID. `id` breaks timestamp ties consistently.
+
+## Iteration 7 demo alerts
+
+The demo seed requires the existing `RTR-202`, `RTR-205`, and `RTR-208` devices; it creates four clearly marked alert rows, with two alerts for `RTR-202`. Back up `netpulse.db` before the first run. The submitted pre-seed snapshot is `Evidence/Iteration - 7/netpulse-before-demo-alerts.db`.
+
+```bash
+python scripts/seed_demo_alerts.py
+python scripts/seed_demo_alerts.py
+python scripts/seed_demo_alerts.py --cleanup
+```
+
+The second run skips existing marked records instead of duplicating them. Cleanup removes only alerts whose messages start with `DEMO | Iteration 7 |`; all other alert and device records are left unchanged. To restore the exact pre-seed database instead, stop the API and restore the saved SQLite backup.
 
 Structured logs apply a last-resort redaction to exact top-level fields named `password`, `token`, `api_key`, `authorization`, or `secret`, regardless of case. Developers must still avoid logging complete request bodies, personal data, or nested sensitive structures; the redactor does not recursively inspect nested values.
 
@@ -67,3 +97,16 @@ Run the sequential-versus-concurrent async probe demo:
 ```bash
 python -m examples.async_probe_demo
 ```
+
+## React dashboard
+
+The TypeScript React dashboard in `frontend/` fetches `GET /devices` through the Vite development proxy at `http://127.0.0.1:8000`. Start FastAPI in one terminal, then use a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run build
+npm run dev
+```
+
+Open the Vite URL shown in the terminal (normally `http://localhost:5173`). The dashboard displays device status metrics and an inventory table. The Add Device form submits the name, device type, and IPv4 address to `POST /devices`; inventory search, status, and device-type filters are sent to `GET /devices`. The Device Analytics distribution and Alert Analytics panels use the live `GET /analytics/devices` response and refresh after registration. Pagination controls and device status editing are not included.

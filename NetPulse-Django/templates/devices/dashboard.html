@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Overview · NetPulse{% endblock %}
+
+{% block content %}
+  <section class="page-heading">
+    <div>
+      <p class="eyebrow">NETWORK OPERATIONS</p>
+      <h1>Device overview</h1>
+      <p class="description">A clear view of your managed network inventory.</p>
+    </div>
+    <a class="button primary" href="{% url 'admin:devices_device_add' %}">Add Device</a>
+  </section>
+
+  <section class="metrics" aria-label="Device totals">
+    <article class="metric-card">
+      <span class="metric-symbol blue" aria-hidden="true">▤</span>
+      <div><p>Total devices</p><strong>{{ total_devices }}</strong></div>
+      <small>Registered inventory</small>
+    </article>
+    <article class="metric-card">
+      <span class="metric-symbol green" aria-hidden="true">✓</span>
+      <div><p>Online</p><strong>{{ online_devices }}</strong></div>
+      <small>Operational</small>
+    </article>
+    <article class="metric-card">
+      <span class="metric-symbol orange" aria-hidden="true">!</span>
+      <div><p>Offline</p><strong>{{ offline_devices }}</strong></div>
+      <small>Needs attention</small>
+    </article>
+    <article class="metric-card">
+      <span class="metric-symbol purple" aria-hidden="true">⌖</span>
+      <div><p>Locations</p><strong>{{ location_count }}</strong></div>
+      <small>Distinct sites</small>
+    </article>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">INVENTORY SNAPSHOT</p>
+        <h2>Recently added devices</h2>
+      </div>
+      <a class="text-link" href="{% url 'device_list' %}">View all devices <span aria-hidden="true">→</span></a>
+    </div>
+    {% if recent_devices %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Device ID</th><th>Name</th><th>Type</th><th>Location</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for device in recent_devices %}
+              <tr>
+                <td class="mono">{{ device.device_id }}</td>
+                <td class="device-name">{{ device.device_name }}</td>
+                <td>{{ device.get_device_type_display }}</td>
+                <td>{{ device.location }}</td>
+                <td><span class="status {{ device.status|lower }}">{{ device.get_status_display }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">▤</span>
+        <h3>Your inventory is ready</h3>
+        <p>Add a device through Django Admin or seed the included demo inventory.</p>
+        <a class="button primary" href="{% url 'admin:devices_device_add' %}">Add your first device</a>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

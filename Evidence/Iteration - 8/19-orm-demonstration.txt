@@ -1,0 +1,8 @@
+7 objects imported automatically (use -v 2 for details).
+
+all 15
+online 11
+offline 4
+router 5
+Chennai 3
+router-name-match 5

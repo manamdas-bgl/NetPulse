@@ -1,5 +1,5 @@
 from typing import Annotated
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, Path, Query, status
 import structlog
 
 from app.device_ids import (
@@ -15,6 +15,8 @@ from app.models import (
     DeviceSummaryResponse,
     ErrorResponse,
     StatusUpdate,
+    DeviceStatus,
+    DeviceType,
 )
 from app.services.device_service import (
     DeviceService,
@@ -45,8 +47,15 @@ def create_device(payload: DeviceCreate, service: ServiceDependency) -> DeviceRe
 
 
 @router.get("", response_model=list[DeviceResponse])
-def list_devices(service: ServiceDependency) -> list[DeviceResponse]:
-    return service.list()
+def list_devices(
+    service: ServiceDependency,
+    status_filter: DeviceStatus | None = Query(default=None, alias="status"),
+    device_type: DeviceType | None = None,
+    search: str | None = None,
+    limit: int | None = Query(default=None, ge=1, le=100),
+    offset: int | None = Query(default=None, ge=0),
+) -> list[DeviceResponse]:
+    return service.list(status_filter, device_type, search, limit, offset)
 
 
 @router.get("/summary", response_model=DeviceSummaryResponse)

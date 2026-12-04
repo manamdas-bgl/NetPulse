@@ -13,10 +13,11 @@ from starlette.responses import Response
 
 import app.db.models
 from app.db.database import Base, engine
-from app.db.migrations import migrate_legacy_device_ids
+from app.db.migrations import ensure_analytics_indexes, migrate_legacy_device_ids
 from app.device_ids import format_device_id
 from app.logging_config import configure_logging
 from app.routes.alerts import router as alerts_router
+from app.routes.analytics import router as analytics_router
 from app.routes.devices import router as devices_router
 from app.routes.health import router as health_router
 from app.services.device_service import DeviceAlreadyExistsError, DeviceNotFoundError
@@ -36,6 +37,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 	configure_logging()
 	Base.metadata.create_all(bind=engine)
 	migrate_legacy_device_ids(engine)
+	ensure_analytics_indexes(engine)
 	yield
 
 
@@ -112,4 +114,5 @@ async def device_not_found_handler(
 
 app.include_router(devices_router)
 app.include_router(alerts_router)
+app.include_router(analytics_router)
 app.include_router(health_router)

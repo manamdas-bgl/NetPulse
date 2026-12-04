@@ -1,0 +1,240 @@
+$ GET /devices
+[
+    {
+        "device_id": "RTR-201",
+        "name": "Cisco-Core-Router-01",
+        "device_type": "router",
+        "ip_address": "192.168.60.11",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-202",
+        "name": "Branch-Router-02",
+        "device_type": "router",
+        "ip_address": "192.168.60.12",
+        "status": "offline"
+    },
+    {
+        "device_id": "RTR-203",
+        "name": "Office-Router-03",
+        "device_type": "router",
+        "ip_address": "192.168.60.13",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-204",
+        "name": "Edge-Router-04",
+        "device_type": "router",
+        "ip_address": "192.168.60.14",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-205",
+        "name": "Lab-Router-05",
+        "device_type": "router",
+        "ip_address": "192.168.60.15",
+        "status": "offline"
+    },
+    {
+        "device_id": "RTR-206",
+        "name": "Cisco-Edge-Switch-01",
+        "device_type": "switch",
+        "ip_address": "10.20.60.21",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-207",
+        "name": "Floor-Switch-02",
+        "device_type": "switch",
+        "ip_address": "10.20.60.22",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-208",
+        "name": "Branch-Switch-03",
+        "device_type": "switch",
+        "ip_address": "10.20.60.23",
+        "status": "offline"
+    },
+    {
+        "device_id": "RTR-209",
+        "name": "Lab-Switch-04",
+        "device_type": "switch",
+        "ip_address": "10.20.60.24",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-210",
+        "name": "Access-Switch-05",
+        "device_type": "switch",
+        "ip_address": "10.20.60.25",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-211",
+        "name": "App-Server-01",
+        "device_type": "server",
+        "ip_address": "172.16.60.31",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-212",
+        "name": "Database-Server-02",
+        "device_type": "server",
+        "ip_address": "172.16.60.32",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-213",
+        "name": "Backup-Server-03",
+        "device_type": "server",
+        "ip_address": "172.16.60.33",
+        "status": "offline"
+    },
+    {
+        "device_id": "RTR-214",
+        "name": "File-Server-04",
+        "device_type": "server",
+        "ip_address": "172.16.60.34",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-215",
+        "name": "Monitoring-Server-05",
+        "device_type": "server",
+        "ip_address": "172.16.60.35",
+        "status": "online"
+    }
+]
+
+$ GET /devices?status=offline
+[
+    {
+        "device_id": "RTR-202",
+        "name": "Branch-Router-02",
+        "device_type": "router",
+        "ip_address": "192.168.60.12",
+        "status": "offline"
+    },
+    {
+        "device_id": "RTR-205",
+        "name": "Lab-Router-05",
+        "device_type": "router",
+        "ip_address": "192.168.60.15",
+        "status": "offline"
+    },
+    {
+        "device_id": "RTR-208",
+        "name": "Branch-Switch-03",
+        "device_type": "switch",
+        "ip_address": "10.20.60.23",
+        "status": "offline"
+    },
+    {
+        "device_id": "RTR-213",
+        "name": "Backup-Server-03",
+        "device_type": "server",
+        "ip_address": "172.16.60.33",
+        "status": "offline"
+    }
+]
+
+$ GET /devices?device_type=router
+[
+    {
+        "device_id": "RTR-201",
+        "name": "Cisco-Core-Router-01",
+        "device_type": "router",
+        "ip_address": "192.168.60.11",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-202",
+        "name": "Branch-Router-02",
+        "device_type": "router",
+        "ip_address": "192.168.60.12",
+        "status": "offline"
+    },
+    {
+        "device_id": "RTR-203",
+        "name": "Office-Router-03",
+        "device_type": "router",
+        "ip_address": "192.168.60.13",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-204",
+        "name": "Edge-Router-04",
+        "device_type": "router",
+        "ip_address": "192.168.60.14",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-205",
+        "name": "Lab-Router-05",
+        "device_type": "router",
+        "ip_address": "192.168.60.15",
+        "status": "offline"
+    }
+]
+
+$ GET /devices?search=Cisco
+[
+    {
+        "device_id": "RTR-201",
+        "name": "Cisco-Core-Router-01",
+        "device_type": "router",
+        "ip_address": "192.168.60.11",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-206",
+        "name": "Cisco-Edge-Switch-01",
+        "device_type": "switch",
+        "ip_address": "10.20.60.21",
+        "status": "online"
+    }
+]
+
+$ GET /devices?limit=5&offset=5
+[
+    {
+        "device_id": "RTR-206",
+        "name": "Cisco-Edge-Switch-01",
+        "device_type": "switch",
+        "ip_address": "10.20.60.21",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-207",
+        "name": "Floor-Switch-02",
+        "device_type": "switch",
+        "ip_address": "10.20.60.22",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-208",
+        "name": "Branch-Switch-03",
+        "device_type": "switch",
+        "ip_address": "10.20.60.23",
+        "status": "offline"
+    },
+    {
+        "device_id": "RTR-209",
+        "name": "Lab-Switch-04",
+        "device_type": "switch",
+        "ip_address": "10.20.60.24",
+        "status": "online"
+    },
+    {
+        "device_id": "RTR-210",
+        "name": "Access-Switch-05",
+        "device_type": "switch",
+        "ip_address": "10.20.60.25",
+        "status": "online"
+    }
+]
+
+$ GET /devices?limit=101
+HTTP 422
+{"detail":[{"type":"less_than_equal","loc":["query","limit"],"msg":"Input should be less than or equal to 100","input":"101","ctx":{"le":100}}]}

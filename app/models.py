@@ -50,6 +50,51 @@ class DeviceSummaryResponse(BaseModel):
     device_types: list[DeviceType]
 
 
+class DeviceTypeAnalytics(BaseModel):
+    device_type: DeviceType
+    online_count: int
+    offline_count: int
+    total_count: int
+
+
+class DeviceAlertCount(BaseModel):
+    device_id: UUID
+    name: str
+    device_type: DeviceType
+    status: DeviceStatus
+    alert_count: int
+
+    @field_serializer("device_id", when_used="json")
+    def serialize_device_id(self, device_id: UUID) -> str:
+        return format_device_id(device_id)
+
+
+class LatestDeviceAlert(BaseModel):
+    id: int
+    device_id: UUID
+    name: str
+    device_type: DeviceType
+    status: DeviceStatus
+    message: str
+    timestamp: datetime
+
+    @field_serializer("device_id", when_used="json")
+    def serialize_device_id(self, device_id: UUID) -> str:
+        return format_device_id(device_id)
+
+
+class DeviceAnalyticsResponse(BaseModel):
+    total_devices: int
+    online_count: int
+    offline_count: int
+    devices_by_type: list[DeviceTypeAnalytics]
+    total_alerts: int
+    alert_counts_per_device: list[DeviceAlertCount]
+    repeated_alert_device_count: int
+    repeated_alert_devices: list[DeviceAlertCount]
+    latest_alerts: list[LatestDeviceAlert]
+
+
 class ProbeResponse(BaseModel):
     device_id: str
     reachable: bool

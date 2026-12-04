@@ -1,0 +1,33 @@
+Iteration 7 alert demonstration
+
+Backup created before demo-alert seeding:
+  netpulse-before-demo-alerts.db
+  Integrity: ok
+  Devices: 17
+  Alerts: 0
+
+Seed command:
+  .venv/bin/python scripts/seed_demo_alerts.py
+
+First run:
+  Inserted alert 1 for RTR-202.
+  Inserted alert 2 for RTR-202.
+  Inserted alert 3 for RTR-205.
+  Inserted alert 4 for RTR-208.
+  Seeded 4 alerts; skipped 0 existing demo alerts.
+
+Second run:
+  Seeded 0 alerts; skipped 4 existing demo alerts.
+
+Analytics after seeding:
+  Devices: 17 (13 online, 4 offline)
+  Alerts: 4
+  Repeated-alert devices: 1 (RTR-202, 2 alerts)
+  Latest alerts: RTR-208, RTR-205, RTR-202
+
+Reversible cleanup:
+  .venv/bin/python scripts/seed_demo_alerts.py --cleanup
+
+Cleanup deletes only rows with message prefix "DEMO | Iteration 7 |". It does not
+delete device rows or unmarked alert rows. To restore the exact pre-seed SQLite
+snapshot instead, stop the API and restore netpulse-before-demo-alerts.db.

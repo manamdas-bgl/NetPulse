@@ -13,11 +13,13 @@ from app.models import (
     DeviceResponse,
     DeviceStatus,
     DeviceSummaryResponse,
+    DeviceType,
 )
 from app.repositories.contracts import DeviceRepository
 from app.repositories.dependencies import get_device_repository
 
 logger = structlog.get_logger(__name__)
+DEFAULT_PAGE_SIZE = 20
 
 
 class DeviceAlreadyExistsError(Exception):
@@ -45,8 +47,46 @@ class DeviceService:
         )
         return device.model_copy(deep=True)
 
-    def list(self) -> list[DeviceResponse]:
-        return self._repository.list_devices()
+    def list(
+        self,
+        status: DeviceStatus | None = None,
+        device_type: DeviceType | None = None,
+        search: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> list[DeviceResponse]:
+        devices = sorted(
+            self._repository.list_devices(), key=lambda device: device.device_id.int
+        )
+        if status is not None:
+            devices = [device for device in devices if device.status == status]
+        if device_type is not None:
+            devices = [
+                device for device in devices if device.device_type == device_type
+            ]
+        if search is not None and (query := search.strip().casefold()):
+            devices = [
+                device
+                for device in devices
+                if query
+                in " ".join(
+                    (
+                        format_device_id(device.device_id),
+                        device.name,
+                        device.device_type,
+                        str(device.ip_address),
+                        device.status,
+                    )
+                ).casefold()
+            ]
+
+        page_size = limit
+        if page_size is None and offset is not None:
+            page_size = DEFAULT_PAGE_SIZE
+        if page_size is None:
+            return devices
+        start = offset or 0
+        return devices[start : start + page_size]
 
     def get_device_summary(self) -> DeviceSummaryResponse:
         devices = self._repository.list_devices()
