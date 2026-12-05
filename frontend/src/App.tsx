@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import './App.css'
+import { apiFetch } from './api'
+import { LoginPage, useAuth } from './Auth'
 
 type DeviceStatus = 'online' | 'offline'
 type DeviceType = 'router' | 'switch' | 'server'
@@ -136,7 +138,7 @@ function isDeviceAnalytics(value: unknown): value is DeviceAnalytics {
 }
 
 async function fetchDevices(url: string, signal: AbortSignal): Promise<Device[]> {
-  const response = await fetch(url, { signal })
+  const response = await apiFetch(url, { signal })
   if (!response.ok) {
     throw new Error(`The device API returned HTTP ${response.status}.`)
   }
@@ -149,7 +151,7 @@ async function fetchDevices(url: string, signal: AbortSignal): Promise<Device[]>
 }
 
 async function fetchDeviceAnalytics(signal: AbortSignal): Promise<DeviceAnalytics> {
-  const response = await fetch('/analytics/devices', { signal })
+  const response = await apiFetch('/analytics/devices', { signal })
   if (!response.ok) {
     throw new Error(`The analytics API returned HTTP ${response.status}.`)
   }
@@ -191,7 +193,8 @@ async function getApiError(response: Response): Promise<string> {
   return `The device API returned HTTP ${response.status}.`
 }
 
-function App() {
+function Dashboard() {
+  const { user, logout } = useAuth()
   const [devices, setDevices] = useState<Device[]>([])
   const [allDevices, setAllDevices] = useState<Device[]>([])
   const [analytics, setAnalytics] = useState<DeviceAnalytics | null>(null)
@@ -310,7 +313,7 @@ function App() {
     }
     setIsSubmitting(true)
     try {
-      const response = await fetch('/devices', {
+      const response = await apiFetch('/devices', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -343,6 +346,30 @@ function App() {
     setDeviceType('')
   }
 
+  async function handleStatusChange(device: Device) {
+    const nextStatus = device.status === 'online' ? 'offline' : 'online'
+    setFormError(null)
+    const response = await apiFetch(`/devices/${device.device_id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: nextStatus }),
+    })
+    if (response.status === 401) {
+      logout()
+      return
+    }
+    if (response.status === 403) {
+      setFormError('You do not have permission to change device status.')
+      return
+    }
+    if (!response.ok) {
+      setFormError(await getApiError(response))
+      return
+    }
+    setSuccessMessage(`${device.name} is now ${nextStatus}.`)
+    setRefreshKey((key) => key + 1)
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -364,6 +391,12 @@ function App() {
           <span className="live-dot" aria-hidden="true" />
           Network operations
         </span>
+        {user && (
+          <div className="user-menu">
+            <span>{user.username} · {user.role}</span>
+            <button className="secondary-button" type="button" onClick={logout}>Logout</button>
+          </div>
+        )}
       </header>
 
       <main className="dashboard">
@@ -376,7 +409,7 @@ function App() {
             </p>
           </div>
           <div className="heading-actions">
-            <button
+            {user?.role === 'admin' && <button
               className="primary-button"
               type="button"
               onClick={() => {
@@ -388,7 +421,7 @@ function App() {
               aria-controls="add-device-form"
             >
               {showAddForm ? 'Cancel' : 'Add Device'}
-            </button>
+            </button>}
             <span className="api-indicator">
               <span className="live-dot" aria-hidden="true" />
               Live API data
@@ -850,6 +883,15 @@ function App() {
                             <span className="status-dot" aria-hidden="true" />
                             {device.status}
                           </span>
+                          {user?.role === 'admin' && (
+                            <button
+                              className="secondary-button status-action"
+                              type="button"
+                              onClick={() => void handleStatusChange(device)}
+                            >
+                              Set {device.status === 'online' ? 'offline' : 'online'}
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -880,6 +922,11 @@ function App() {
       </footer>
     </div>
   )
+}
+
+function App() {
+  const { user } = useAuth()
+  return user ? <Dashboard /> : <LoginPage />
 }
 
 export default App

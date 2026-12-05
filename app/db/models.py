@@ -40,3 +40,14 @@ class AlertRow(Base):
     device_id: Mapped[UUID] = mapped_column(Uuid)
     message: Mapped[str] = mapped_column(String)
     timestamp: Mapped[datetime] = mapped_column(SQLiteDateTime())
+
+
+class UserRow(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    hashed_password: Mapped[str] = mapped_column(String)
+    role: Mapped[str] = mapped_column(String)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(SQLiteDateTime())

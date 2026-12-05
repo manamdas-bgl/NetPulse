@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 import structlog
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
@@ -20,6 +21,8 @@ from app.routes.alerts import router as alerts_router
 from app.routes.analytics import router as analytics_router
 from app.routes.devices import router as devices_router
 from app.routes.health import router as health_router
+from app.routes.auth import router as auth_router
+from app.config import ALLOWED_CORS_ORIGINS
 from app.services.device_service import DeviceAlreadyExistsError, DeviceNotFoundError
 
 _REQUEST_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}")
@@ -42,6 +45,25 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="NetPulse API", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_CORS_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+)
+
+
+@app.middleware("http")
+async def security_headers_middleware(
+    request: Request, call_next: RequestResponseEndpoint
+) -> Response:
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 
 @app.middleware("http")
@@ -116,3 +138,4 @@ app.include_router(devices_router)
 app.include_router(alerts_router)
 app.include_router(analytics_router)
 app.include_router(health_router)
+app.include_router(auth_router)

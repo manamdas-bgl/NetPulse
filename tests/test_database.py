@@ -30,7 +30,7 @@ def test_app_uses_isolated_database(database_engine: Engine, tmp_path: Path) -> 
     assert Path(database_engine.url.database).parent == tmp_path
     assert application_module.engine is database_engine
     assert database.SessionLocal.kw["bind"] is database_engine
-    assert set(inspect(database_engine).get_table_names()) == {"devices", "alerts"}
+    assert set(inspect(database_engine).get_table_names()) == {"devices", "alerts", "users"}
     with TestClient(app) as client:
         assert client.get("/devices").json() == []
 
@@ -68,7 +68,7 @@ def test_startup_creates_tables(monkeypatch, tmp_path) -> None:
 
     with TestClient(app):
         inspector = inspect(engine)
-        assert set(inspector.get_table_names()) == {"devices", "alerts"}
+        assert set(inspector.get_table_names()) == {"devices", "alerts", "users"}
         assert {column["name"] for column in inspector.get_columns("devices")} == {
             "device_id", "name", "device_type", "ip_address", "status"
         }

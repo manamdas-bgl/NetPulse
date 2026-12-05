@@ -98,6 +98,34 @@ Run the sequential-versus-concurrent async probe demo:
 python -m examples.async_probe_demo
 ```
 
+## Iteration 9 secure authentication
+
+Copy `.env.example` to `.env`, set local demo passwords, and start the API:
+
+```bash
+cp .env.example .env
+# Replace local placeholder values in .env; never commit it.
+python -m scripts.seed_users
+python -m scripts.seed_users
+python -m uvicorn app.main:app --reload --port 8001
+```
+
+The seed creates `netpulse-admin` and `netpulse-viewer` only when missing. The second run skips both
+existing accounts and does not overwrite passwords or roles. Passwords and JWT secrets are never
+returned by the API or printed by seed scripts.
+
+| Method | Path | Access |
+| --- | --- | --- |
+| `POST` | `/auth/login` | Public |
+| `GET` | `/auth/me` | Authenticated |
+| `GET` | `/health`, `/docs`, `/openapi.json` | Public |
+| `GET` | `/devices`, `/alerts`, `/analytics/devices` | Authenticated |
+| `POST` | `/devices`, `PATCH /devices/{device_id}/status` | Admin |
+
+JWTs are kept in memory by React and refresh requires login again. Viewer users can see the dashboard
+but cannot see or use write controls. The backend remains the authorization boundary and returns 403
+if a viewer sends a write request directly.
+
 ## React dashboard
 
 The TypeScript React dashboard in `frontend/` fetches `GET /devices` through the Vite development proxy at `http://127.0.0.1:8000`. Start FastAPI in one terminal, then use a second terminal:
